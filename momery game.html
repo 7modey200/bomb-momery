@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>لعبة المتشابهات - نسخة الجوال</title>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&display=swap');
+    * {
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+    body {
+        margin: 0;
+        padding: 15px;
+        font-family: 'Cairo', sans-serif;
+        background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+        color: #fff;
+        text-align: center;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        user-select: none;
+        touch-action: manipulation;
+    }
+    h1 {
+        margin-bottom: 8px;
+        font-size: clamp(1.6rem, 6vw, 2.8rem);
+        text-shadow: 0 0 10px #0ff, 0 0 20px #0ff;
+        padding: 0 10px;
+    }
+    .start-screen input {
+        padding: 12px 16px;
+        margin: 8px;
+        border-radius: 40px;
+        border: none;
+        font-size: clamp(0.9rem, 4vw, 1.2rem);
+        width: 200px;
+        max-width: 80vw;
+        box-shadow: 0 0 15px rgba(0,255,255,0.3);
+        background: rgba(255 255 255 / 0.1);
+        color: #e0f7fa;
+        transition: box-shadow 0.3s ease;
+        text-align: center;
+    }
+    .start-screen input:focus {
+        outline: none;
+        box-shadow: 0 0 20px #0ff;
+        background: rgba(255 255 255 / 0.2);
+    }
+    button {
+        margin-top: 15px;
+        padding: 12px 30px;
+        font-size: clamp(1rem, 4.5vw, 1.3rem);
+        font-weight: 800;
+        color: #0ff;
+        background: linear-gradient(45deg, #00ffe7, #00b3ff);
+        border: none;
+        border-radius: 50px;
+        cursor: pointer;
+        box-shadow: 0 0 15px #00b3ff;
+        transition: transform 0.1s ease, background 0.3s ease;
+        touch-action: manipulation;
+    }
+    button:active {
+        transform: scale(0.96);
+    }
+    #timer {
+        width: 280px;
+        max-width: 85vw;
+        height: 22px;
+        background-color: #222;
+        border-radius: 30px;
+        margin: 15px auto 8px;
+        overflow: hidden;
+        box-shadow: 0 0 12px #00ffe7 inset;
+    }
+    #timer-bar {
+        height: 100%;
+        background: linear-gradient(90deg, #00ffe7, #0087a8);
+        width: 100%;
+        transition: width 0.3s linear;
+        box-shadow: 0 0 15px #00ffe7;
+        border-radius: 30px;
+    }
+    #turnText {
+        font-size: clamp(1.2rem, 5vw, 1.7rem);
+        margin-top: 5px;
+        font-weight: 800;
+        text-shadow: 0 0 6px #00ffe7;
+    }
+    #scores {
+        font-size: clamp(1rem, 4vw, 1.3rem);
+        font-weight: 700;
+        margin-bottom: 12px;
+        text-shadow: 0 0 5px #00b3ff;
+        background: rgba(0,0,0,0.3);
+        display: inline-block;
+        padding: 6px 20px;
+        border-radius: 50px;
+    }
+    .board {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(70px, 85px));
+        gap: 12px;
+        justify-content: center;
+        margin-top: 12px;
+        padding: 5px;
+    }
+    .card {
+        position: relative;
+        aspect-ratio: 1 / 1;
+        width: 100%;
+        background-color: #0a273a;
+        border-radius: 18px;
+        cursor: pointer;
+        transform-style: preserve-3d;
+        transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        box-shadow: inset 0 0 8px #00ffe7, 0 6px 12px rgba(0,255,255,0.25);
+        touch-action: manipulation;
+    }
+    .card .front, .card .back {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        backface-visibility: hidden;
+        border-radius: 18px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: clamp(32px, 8vw, 45px);
+    }
+    .card .front {
+        background: linear-gradient(145deg, #00bcd4, #0097a7);
+        transform: rotateY(180deg);
+        color: #003f47;
+        box-shadow: inset 0 0 20px #00a2ff;
+    }
+    .card .back {
+        background: #0a273a;
+        background-image: radial-gradient(circle at 30% 40%, #0a4b5e, #041f29);
+        transform: rotateY(0deg);
+        font-size: clamp(24px, 6vw, 28px);
+        font-weight: bold;
+        color: #0ff;
+        text-shadow: 0 0 5px #0ff;
+        box-shadow: inset 0 0 12px #00ffe7;
+        flex-direction: column;
+    }
+    .card .back .card-number {
+        font-size: clamp(28px, 7vw, 38px);
+        font-weight: 900;
+        color: #0ff;
+        text-shadow: 0 0 10px cyan;
+        background: rgba(0,0,0,0.35);
+        width: 55px;
+        height: 55px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+    }
+    .card.flipped {
+        transform: rotateY(180deg);
+    }
+    .card.matched {
+        animation: vanish 0.35s ease forwards;
+        pointer-events: none;
+        cursor: default;
+    }
+    @keyframes vanish {
+        0% {
+            opacity: 1;
+            transform: rotateY(180deg) scale(1);
+        }
+        50% {
+            opacity: 0.5;
+            transform: rotateY(180deg) scale(0.85);
+        }
+        100% {
+            opacity: 0;
+            transform: rotateY(180deg) scale(0);
+            visibility: hidden;
+        }
+    }
+    .card .front img.devil-logo {
+        width: 55px;
+        height: 55px;
+        max-width: 80%;
+        max-height: 80%;
+        object-fit: contain;
+    }
+    @media (max-width: 480px) {
+        .board {
+            gap: 10px;
+        }
+        .card .back .card-number {
+            width: 45px;
+            height: 45px;
+            font-size: 26px;
+        }
+    }
+    @media (max-width: 380px) {
+        .board {
+            gap: 8px;
+        }
+        .card .front img.devil-logo {
+            width: 45px;
+            height: 45px;
+        }
+    }
+</style>
+</head>
+<body>
+
+<div class="start-screen" id="startScreen">
+    <h1>🔥 لعبة المتشابهات الأسطورية 🔥</h1>
+    <input type="text" id="player1Name" placeholder="اسم اللاعب 1" />
+    <input type="text" id="player2Name" placeholder="اسم اللاعب 2" />
+    <br /><br />
+    <button onclick="startGame()">⚡ ابدأ اللعبة ⚡</button>
+</div>
+
+<div class="game-screen" id="gameScreen" style="display:none;">
+    <h2 id="turnText"></h2>
+    <div id="timer"><div id="timer-bar"></div></div>
+    <div id="scores"></div>
+    <div class="board" id="gameBoard"></div>
+</div>
+
+<script>
+    let players = ["", ""];
+    let currentPlayer = 0;
+    let scores = [0, 0];
+    let flippedCards = [];
+    let matchedPairs = 0;
+    let timerInterval;
+    let timeLeft = 30;
+    let timerRunning = true;
+    let waiting = false;
+
+    // الأصوات
+    const flipSound = new Audio('https://cdn.pixabay.com/download/audio/2021/09/01/audio_4f9e96a42c.mp3?filename=card-flip-6-114646.mp3');
+    const matchSound = new Audio('https://cdn.pixabay.com/download/audio/2021/09/27/audio_1bbf11146a.mp3?filename=applause-2-6288.mp3');
+    const bombSound = new Audio('https://cdn.pixabay.com/download/audio/2022/03/28/audio_75d5c1c83f.mp3?filename=explosion-01-109519.mp3');
+    const winSound = new Audio('https://cdn.pixabay.com/download/audio/2022/05/05/audio_292e860c27.mp3?filename=cheering-crowd-6142.mp3');
+
+    // البطاقات: 7 أزواج + شيطان + قنابل
+    const cardsArray = [
+        '🐶','🐶', '👻','👻', '🦄','🦄', '👑','👑',
+        '🧸','🧸', '🚀','🚀', 'DEVIL','DEVIL', '💣','💣'
+    ];
+    let shuffledCards = [];
+
+    function startGame() {
+        players[0] = document.getElementById('player1Name').value.trim() || "لاعب 1";
+        players[1] = document.getElementById('player2Name').value.trim() || "لاعب 2";
+        document.getElementById('startScreen').style.display = 'none';
+        document.getElementById('gameScreen').style.display = 'block';
+        shuffledCards = shuffle([...cardsArray]);
+        createBoard();
+        updateDisplay();
+        startTimer(30);
+        waiting = false;
+        matchedPairs = 0;
+        scores = [0,0];
+        currentPlayer = 0;
+        flippedCards = [];
+    }
+
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function startTimer(seconds) {
+        clearInterval(timerInterval);
+        timeLeft = seconds;
+        timerRunning = true;
+        updateTimerBar();
+        timerInterval = setInterval(() => {
+            if (!timerRunning) return;
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                if (!waiting) switchPlayer();
+            } else {
+                timeLeft--;
+                updateTimerBar();
+            }
+        }, 1000);
+    }
+
+    function pauseTimer() { timerRunning = false; }
+    function resumeTimer() { timerRunning = true; }
+
+    function updateTimerBar() {
+        const bar = document.getElementById('timer-bar');
+        bar.style.width = (timeLeft / 30 * 100) + '%';
+        if (timeLeft <= 10) bar.style.backgroundColor = '#f44336';
+        else bar.style.backgroundColor = '#00ffe7';
+    }
+
+    function createBoard() {
+        const board = document.getElementById('gameBoard');
+        board.innerHTML = '';
+        shuffledCards.forEach((content, index) => {
+            const card = document.createElement('div');
+            card.classList.add('card');
+            card.dataset.index = index;
+            card.dataset.content = content;
+
+            // الوجه الخلفي (الظهر) - يظهر الرقم
+            const back = document.createElement('div');
+            back.classList.add('back');
+            const numberSpan = document.createElement('div');
+            numberSpan.classList.add('card-number');
+            numberSpan.textContent = index + 1;
+            back.appendChild(numberSpan);
+            
+            // الوجه الأمامي (المحتوى)
+            const front = document.createElement('div');
+            front.classList.add('front');
+            
+            if (content === 'DEVIL') {
+                const img = document.createElement('img');
+                // الصورة الجديدة حسب طلبك
+                img.src = 'https://i.postimg.cc/T1szM0zR/3577a868-ebcf-48dc-afb3-c51ec8ee61d1.jpg';
+                img.classList.add('devil-logo');
+                img.alt = 'devil';
+                front.appendChild(img);
+            } else {
+                front.innerText = content;
+            }
+            
+            card.appendChild(back);
+            card.appendChild(front);
+            card.addEventListener('click', (e) => {
+                e.preventDefault();
+                flipCard(card);
+            });
+            board.appendChild(card);
+        });
+    }
+
+    function updateDisplay() {
+        document.getElementById('turnText').innerText = `🎲 دور: ${players[currentPlayer]}`;
+        document.getElementById('scores').innerHTML = `${players[0]}: ${scores[0]} &nbsp;|&nbsp; ${players[1]}: ${scores[1]}`;
+    }
+
+    function flipCard(card) {
+        if (waiting) return;
+        if (flippedCards.length >= 2) return;
+        if (card.classList.contains('flipped')) return;
+        if (card.classList.contains('matched')) return;
+
+        // قلب البطاقة
+        card.classList.add('flipped');
+        flipSound.currentTime = 0;
+        flipSound.play().catch(e => console.log);
+
+        flippedCards.push(card);
+
+        // لو قنبلة: تنقص نقطة وتختفي فوراً
+        if (card.dataset.content === '💣') {
+            bombSound.currentTime = 0;
+            bombSound.play().catch(e => console.log);
+            scores[currentPlayer] -= 1;
+            updateDisplay();
+            card.classList.add('matched');
+            flippedCards = flippedCards.filter(c => c !== card);
+            
+            // لو في بطاقة مقلوبة ثانية نرجعها
+            if (flippedCards.length === 1) {
+                const other = flippedCards[0];
+                other.classList.remove('flipped');
+                flippedCards = [];
+            }
+            if (matchedPairs === 7) setTimeout(() => endGame(), 500);
+            return;
+        }
+
+        // لو وصلنا لبطاقتين نفحص التطابق
+        if (flippedCards.length === 2) {
+            checkMatch();
+        }
+    }
+
+    function checkMatch() {
+        waiting = true;
+        const [card1, card2] = flippedCards;
+
+        if (card1.dataset.content === card2.dataset.content) {
+            // تطابق ناجح
+            matchSound.currentTime = 0;
+            matchSound.play().catch(e => console.log);
+            
+            if (card1.dataset.content === 'DEVIL') {
+                scores[currentPlayer] += 2;
+            } else {
+                scores[currentPlayer] += 1;
+            }
+            matchedPairs++;
+            
+            // أنيميشن الاختفاء
+            card1.classList.add('matched');
+            card2.classList.add('matched');
+            flippedCards = [];
+            updateDisplay();
+            waiting = false;
+            startTimer(10);
+            
+            if (matchedPairs === 7) {
+                setTimeout(() => endGame(), 500);
+            }
+        } else {
+            // غير متطابق: بعد ثانية ينقلبان رجعة
+            setTimeout(() => {
+                card1.classList.remove('flipped');
+                card2.classList.remove('flipped');
+                flippedCards = [];
+                switchPlayer();
+                waiting = false;
+            }, 1000);
+        }
+    }
+
+    function switchPlayer() {
+        currentPlayer = 1 - currentPlayer;
+        updateDisplay();
+        startTimer(30);
+    }
+
+    function endGame() {
+        winSound.currentTime = 0;
+        winSound.play().catch(e => console.log);
+        let msg = '';
+        if (scores[0] > scores[1]) {
+            msg = `🏆 الفائز: ${players[0]} 🏆\nالنتيجة: ${scores[0]} - ${scores[1]}`;
+        } else if (scores[1] > scores[0]) {
+            msg = `🏆 الفائز: ${players[1]} 🏆\nالنتيجة: ${scores[1]} - ${scores[0]}`;
+        } else {
+            msg = `🎰 تعادل! النتيجة: ${scores[0]} - ${scores[1]}\nالفائز بالروليت: ${players[Math.floor(Math.random() * 2)]}`;
+        }
+        setTimeout(() => {
+            alert(msg);
+            location.reload();
+        }, 100);
+    }
+</script>
+
+</body>
+</html>
